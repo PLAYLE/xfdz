@@ -214,8 +214,15 @@ if [ -n "$NEW_DIGEST" ] && [ "$CUR_DIGEST" = "$NEW_DIGEST" ]; then
 fi
 
 log "deploying tag ${TAG} (digest ${NEW_DIGEST:-new})"
+# 必须用 digest pin：同 tag 覆盖后 Unikraft Cloud 仍会解析到旧 digest
+if [ -n "$NEW_DIGEST" ]; then
+  IMAGE_REF="index.unikraft.io/${REPO}@${NEW_DIGEST}"
+else
+  IMAGE_REF="index.unikraft.io/${REPO}:${TAG}"
+fi
+log "image ref: ${IMAGE_REF}"
 unikraft instances stop "$INSTANCE" || true
-unikraft instances edit "$INSTANCE" --set "image=index.unikraft.io/${REPO}:${TAG}"
+unikraft instances edit "$INSTANCE" --set "image=${IMAGE_REF}"
 unikraft instances start "$INSTANCE"
 
 # 校验：实例 digest == 新 digest 且 state running
